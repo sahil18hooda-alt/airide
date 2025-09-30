@@ -180,9 +180,14 @@ export function DynamicPricing() {
         {suggestion && (
           <div className="space-y-4 rounded-lg border bg-secondary/30 p-4 text-center">
             <p className="text-sm text-muted-foreground">Suggested Fare</p>
-            <p className="text-4xl font-bold text-primary">
-              ${suggestion.suggestedPrice.toFixed(2)}
-            </p>
+            <div className="flex justify-center items-baseline gap-4">
+              <p className="text-4xl font-bold text-primary">
+                ${suggestion.suggestedPrice.toFixed(2)}
+              </p>
+              <p className="text-2xl font-bold text-muted-foreground">
+                ₹{suggestion.suggestedPriceInr.toFixed(2)}
+              </p>
+            </div>
             <div>
               <h4 className="text-sm font-semibold">Influencing Factors:</h4>
               <p className="mt-1 text-xs text-muted-foreground">
