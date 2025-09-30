@@ -1,0 +1,190 @@
+'use client';
+import { useState } from 'react';
+import { ArrowRight, Bot, Car, Languages, MapPin, Sparkles, User, Wallet } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+import { generateOptimalRoute, OptimalRouteOutput } from '@/ai/flows/optimal-route-generation';
+import { matchRiderWithDriver, MatchRiderWithDriverOutput } from '@/ai/flows/driver-rider-matchmaking';
+
+const availableDrivers = [
+    { driverId: 'd-001', languageSpoken: 'English', gender: 'male', safetyRating: 4.9, estimatedArrivalTime: 5 },
+    { driverId: 'd-002', languageSpoken: 'Spanish', gender: 'female', safetyRating: 4.7, estimatedArrivalTime: 8 },
+    { driverId: 'd-003', languageSpoken: 'English', gender: 'male', safetyRating: 5.0, estimatedArrivalTime: 3 },
+    { driverId: 'd-004', languageSpoken: 'English', gender: 'female', safetyRating: 4.8, estimatedArrivalTime: 6 },
+];
+
+export function RequestRide() {
+  const [loading, setLoading] = useState(false);
+  const [route, setRoute] = useState<OptimalRouteOutput | null>(null);
+  const [match, setMatch] = useState<MatchRiderWithDriverOutput | null>(null);
+  const [step, setStep] = useState<'form' | 'result'>('form');
+
+  const { toast } = useToast();
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setLoading(true);
+    setRoute(null);
+    setMatch(null);
+
+    const formData = new FormData(event.currentTarget);
+    const startLocation = formData.get('startLocation') as string;
+    const endLocation = formData.get('endLocation') as string;
+    const languagePreference = formData.get('language') as string;
+    const genderPreference = formData.get('gender') as 'male' | 'female' | 'any';
+
+    try {
+        const [routeResult, matchResult] = await Promise.all([
+            generateOptimalRoute({
+                startLocation,
+                endLocation,
+                trafficConditions: 'Moderate',
+                accidentHistory: 'Low',
+                roadQuality: 'Good',
+                pollutionLevels: 'Low',
+            }),
+            matchRiderWithDriver({
+                riderPreferences: {
+                    languagePreference,
+                    genderPreference,
+                    minimumSafetyRating: 4.5
+                },
+                availableDrivers,
+            })
+        ]);
+
+        setRoute(routeResult);
+        setMatch(matchResult);
+        setStep('result');
+    } catch (error) {
+        console.error(error);
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'Failed to find a ride. Please try again.',
+        });
+    } finally {
+        setLoading(false);
+    }
+  };
+
+  if (step === 'result' && route && match) {
+    const matchedDriver = availableDrivers.find(d => d.driverId === match.driverId);
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <Sparkles className="text-primary" />
+                    <span>Your AI-Optimized Ride</span>
+                </CardTitle>
+                <CardDescription>We've found the best route and driver for you.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                <div>
+                    <h3 className="font-semibold mb-2 flex items-center gap-2"><MapPin size={16} /> Route Details</h3>
+                    <div className="p-4 rounded-lg bg-secondary/50 space-y-2 text-sm">
+                        <p><strong>Route:</strong> {route.route}</p>
+                        <p><strong>Travel Time:</strong> {route.travelTime}</p>
+                        <p><strong>Distance:</strong> {route.distance}</p>
+                        <p><strong>Safety Score:</strong> {route.safetyScore}/100</p>
+                        <p><strong>Environmental Impact:</strong> <span className="text-green-600">{route.environmentalImpact}</span></p>
+                    </div>
+                </div>
+                <div>
+                    <h3 className="font-semibold mb-2 flex items-center gap-2"><Car size={16} /> Matched Driver</h3>
+                     {matchedDriver ? (
+                         <div className="p-4 rounded-lg bg-secondary/50 space-y-2 text-sm">
+                            <p><strong>Driver ID:</strong> {matchedDriver.driverId}</p>
+                            <p><strong>ETA:</strong> {matchedDriver.estimatedArrivalTime} minutes</p>
+                            <p><strong>Safety Rating:</strong> {matchedDriver.safetyRating} / 5</p>
+                            <div className="pt-2">
+                                <p className="text-xs text-muted-foreground flex items-center gap-1"><Bot size={12} /> {match.reason}</p>
+                            </div>
+                        </div>
+                     ) : (
+                        <p className="p-4 rounded-lg bg-destructive/10 text-destructive-foreground">{match.reason}</p>
+                     )}
+                </div>
+                <div className="flex justify-between items-center">
+                    <Button variant="outline" onClick={() => setStep('form')}>Back</Button>
+                    <Button>Confirm Ride <ArrowRight className="ml-2" /></Button>
+                </div>
+            </CardContent>
+        </Card>
+    )
+  }
+
+  return (
+    <Card>
+        <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+            <Car className="text-primary" />
+            <span>Where to?</span>
+        </CardTitle>
+        <CardDescription>
+            Let our AI find the smartest, safest, and most compatible ride for you.
+        </CardDescription>
+        </CardHeader>
+        <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                        <Label htmlFor="startLocation">Pickup Location</Label>
+                        <Input id="startLocation" name="startLocation" defaultValue="123 Main St, Cityville" required />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="endLocation">Destination</Label>
+                        <Input id="endLocation" name="endLocation" defaultValue="789 Market Ave, Townburg" required />
+                    </div>
+                </div>
+                <div>
+                    <h3 className="text-sm font-medium mb-2">Driver Preferences</h3>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div className="space-y-2">
+                            <Label htmlFor="language" className="flex items-center gap-1"><Languages size={14} /> Language</Label>
+                             <Select name="language" defaultValue="English">
+                                <SelectTrigger>
+                                <SelectValue placeholder="Select language" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="English">English</SelectItem>
+                                    <SelectItem value="Spanish">Spanish</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="gender" className="flex items-center gap-1"><User size={14} /> Gender</Label>
+                             <Select name="gender" defaultValue="any">
+                                <SelectTrigger>
+                                <SelectValue placeholder="Select gender preference" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="any">Any</SelectItem>
+                                    <SelectItem value="male">Male</SelectItem>
+                                    <SelectItem value="female">Female</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                </div>
+                
+                {loading ? (
+                    <div className="space-y-4 pt-4">
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-20 w-full" />
+                    </div>
+                ) : (
+                    <Button type="submit" className="w-full" size="lg">
+                        <Sparkles className="mr-2" /> Find My AI Ride
+                    </Button>
+                )}
+            </form>
+        </CardContent>
+    </Card>
+  );
+}
