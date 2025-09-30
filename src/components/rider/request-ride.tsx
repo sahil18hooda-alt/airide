@@ -1,6 +1,6 @@
 'use client';
-import { useState } from 'react';
-import { ArrowRight, Bot, Car, Languages, MapPin, MessageSquare, Sparkles, User, Wallet } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { ArrowRight, Bot, Car, Languages, MapPin, MessageSquare, Sparkles, User, Wallet, CheckCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +25,12 @@ export function RequestRide() {
   const [route, setRoute] = useState<OptimalRouteOutput | null>(null);
   const [match, setMatch] = useState<MatchRiderWithDriverOutput | null>(null);
   const [step, setStep] = useState<'form' | 'result' | 'pending' | 'confirmed'>('form');
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
 
   const { toast } = useToast();
 
@@ -110,7 +116,7 @@ export function RequestRide() {
                         <p className="text-muted-foreground">Contacting driver...</p>
                     </div>
                 )}
-                {step === 'confirmed' && (
+                {step === 'confirmed' && isClient && (
                     <div className="space-y-4">
                         <Alert variant="default" className="bg-green-50/50">
                             <CheckCircle className="h-4 w-4 text-green-600" />
@@ -243,3 +249,5 @@ export function RequestRide() {
     </Card>
   );
 }
+
+    
