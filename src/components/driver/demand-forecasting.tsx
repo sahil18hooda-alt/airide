@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Map, Sparkles, Clock } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -15,15 +15,19 @@ export function DemandForecasting() {
   const [loading, setLoading] = useState(false);
   const [prediction, setPrediction] = useState<PredictHighDemandZonesOutput | null>(null);
   const { toast } = useToast();
+  const [currentTime, setCurrentTime] = useState('');
+
+  useEffect(() => {
+    setCurrentTime(new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }));
+  }, []);
 
   const handlePrediction = async () => {
     setLoading(true);
     setPrediction(null);
     try {
-      const now = new Date();
       const result = await predictHighDemandZones({
         currentLocation: 'Downtown Cityville',
-        time: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        time: currentTime,
       });
       setPrediction(result);
     } catch (error) {
@@ -87,9 +91,9 @@ export function DemandForecasting() {
           </div>
         )}
 
-        <Button onClick={handlePrediction} disabled={loading} className="w-full">
+        <Button onClick={handlePrediction} disabled={loading || !currentTime} className="w-full">
           <Sparkles className="mr-2" />
-          {loading ? 'Analyzing...' : 'Predict Hotspots'}
+          {loading ? 'Analyzing...' : `Predict Hotspots (for ${currentTime})`}
         </Button>
       </CardContent>
     </Card>
