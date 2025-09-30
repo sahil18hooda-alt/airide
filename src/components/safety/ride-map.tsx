@@ -13,6 +13,7 @@ interface RideMapProps {
 
 const driverLocation = { lat: 34.022235, lng: -118.283683 };
 const pickupLocation = { lat: 34.052235, lng: -118.243683 }; // Los Angeles City Hall (original origin)
+const destinationLocation = { lat: 34.062235, lng: -118.253683 };
 
 const mapContainerStyle = {
   width: '100%',
@@ -31,8 +32,8 @@ export function RideMap({ progress }: RideMapProps) {
             const directionsService = new google.maps.DirectionsService();
             directionsService.route(
                 {
-                    origin: new google.maps.LatLng(driverLocation.lat, driverLocation.lng),
-                    destination: new google.maps.LatLng(pickupLocation.lat, pickupLocation.lng),
+                    origin: new google.maps.LatLng(pickupLocation.lat, pickupLocation.lng),
+                    destination: new google.maps.LatLng(destinationLocation.lat, destinationLocation.lng),
                     travelMode: google.maps.TravelMode.DRIVING,
                 },
                 (result, status) => {
@@ -47,10 +48,10 @@ export function RideMap({ progress }: RideMapProps) {
     }, [isLoaded]);
 
     const carPosition = useMemo(() => {
-        if (!directions) return driverLocation;
+        if (!directions) return pickupLocation;
 
         const route = directions.routes[0];
-        if (!route || !route.overview_path) return driverLocation;
+        if (!route || !route.overview_path) return pickupLocation;
 
         const path = route.overview_path;
         const totalDistance = google.maps.geometry.spherical.computeLength(path);
@@ -82,7 +83,7 @@ export function RideMap({ progress }: RideMapProps) {
                  <GoogleMap
                     mapContainerStyle={mapContainerStyle}
                     center={pickupLocation}
-                    zoom={13}
+                    zoom={14}
                     options={{ disableDefaultUI: true, styles: mapStyles }}
                 >
                     {directions && <DirectionsRenderer directions={directions} options={{ suppressMarkers: true, preserveViewport: true, polylineOptions: { strokeColor: 'hsl(var(--primary))', strokeWeight: 4, strokeOpacity: 0.8 } }} />}
@@ -92,7 +93,7 @@ export function RideMap({ progress }: RideMapProps) {
                             icon={{
                                 path: 'M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z',
                                 scale: 1.2,
-                                rotation: directions && progress < 100 ? google.maps.geometry.spherical.computeHeading(carPosition, directions.routes[0].overview_path.find(p => google.maps.geometry.spherical.computeDistanceBetween(p, carPosition) > 10) || pickupLocation) : 0,
+                                rotation: directions && progress < 100 && carPosition ? google.maps.geometry.spherical.computeHeading(carPosition, directions.routes[0].overview_path.find(p => google.maps.geometry.spherical.computeDistanceBetween(p, carPosition) > 10) || destinationLocation) : 0,
                                 fillColor: 'hsl(var(--primary))',
                                 fillOpacity: 1,
                                 strokeColor: 'hsl(var(--primary-foreground))',
@@ -101,17 +102,17 @@ export function RideMap({ progress }: RideMapProps) {
                             }}
                         />
                     )}
-                    <Marker position={driverLocation} label="D" title="Driver" />
                     <Marker position={pickupLocation} label="P" title="Pickup" />
+                    <Marker position={destinationLocation} label="D" title="Destination" />
                 </GoogleMap>
             ) : <Skeleton className="h-full w-full" />}
          
             <div className="absolute bottom-4 left-4 right-4 rounded-lg bg-background/80 p-4 backdrop-blur-sm">
-                <p className="text-sm font-medium">Driver arriving at pickup location</p>
+                <p className="text-sm font-medium">Ride to Destination in progress</p>
                 <Progress value={progress} className="mt-2 h-2" />
                 <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                    <span>Driver's Location</span>
-                    <span>Your Pickup Point</span>
+                    <span>Pickup Point</span>
+                    <span>Destination</span>
                 </div>
             </div>
         </div>
