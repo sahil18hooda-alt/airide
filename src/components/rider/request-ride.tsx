@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ArrowRight, Bot, Car, Languages, MapPin, Sparkles, User, Wallet } from 'lucide-react';
+import { ArrowRight, Bot, Car, Languages, MapPin, MessageSquare, Sparkles, User, Wallet } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { generateOptimalRoute, OptimalRouteOutput } from '@/ai/flows/optimal-route-generation';
 import { matchRiderWithDriver, MatchRiderWithDriverOutput } from '@/ai/flows/driver-rider-matchmaking';
+import { Chat } from '@/components/common/chat';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 
 const availableDrivers = [
     { driverId: 'd-001', languageSpoken: 'English', gender: 'male', safetyRating: 4.9, estimatedArrivalTime: 5 },
@@ -22,9 +24,26 @@ export function RequestRide() {
   const [loading, setLoading] = useState(false);
   const [route, setRoute] = useState<OptimalRouteOutput | null>(null);
   const [match, setMatch] = useState<MatchRiderWithDriverOutput | null>(null);
-  const [step, setStep] = useState<'form' | 'result'>('form');
+  const [step, setStep] = useState<'form' | 'result' | 'pending' | 'confirmed'>('form');
 
   const { toast } = useToast();
+
+  const handleConfirmRide = () => {
+    setStep('pending');
+    toast({
+        title: "Request Sent!",
+        description: "We've sent your request to the driver. Waiting for confirmation."
+    })
+    // In a real app, you'd listen for a response from the driver.
+    // We'll simulate the driver accepting after a delay.
+    setTimeout(() => {
+        setStep('confirmed');
+        toast({
+            title: "Ride Confirmed!",
+            description: "Your driver has accepted the ride. You can now chat with them.",
+        });
+    }, 5000);
+  }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -73,6 +92,42 @@ export function RequestRide() {
     }
   };
 
+  if (step === 'pending' || step === 'confirmed') {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    {step === 'pending' ? 'Waiting for Driver...' : 'Ride in Progress'}
+                </CardTitle>
+                <CardDescription>
+                    {step === 'pending' ? 'The driver has been notified. Please wait for them to accept.' : 'You can chat with your driver below.'}
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                {step === 'pending' && (
+                     <div className="flex items-center justify-center p-8 flex-col gap-4 text-center">
+                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                        <p className="text-muted-foreground">Contacting driver...</p>
+                    </div>
+                )}
+                {step === 'confirmed' && (
+                    <div className="space-y-4">
+                        <Alert variant="default" className="bg-green-50/50">
+                            <CheckCircle className="h-4 w-4 text-green-600" />
+                            <AlertTitle>Driver Accepted!</AlertTitle>
+                            <AlertDescription>
+                                Your driver is on their way.
+                            </AlertDescription>
+                        </Alert>
+                         <Chat participant="Rider" />
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+    );
+  }
+
+
   if (step === 'result' && route && match) {
     const matchedDriver = availableDrivers.find(d => d.driverId === match.driverId);
     return (
@@ -112,7 +167,7 @@ export function RequestRide() {
                 </div>
                 <div className="flex justify-between items-center">
                     <Button variant="outline" onClick={() => setStep('form')}>Back</Button>
-                    <Button>Confirm Ride <ArrowRight className="ml-2" /></Button>
+                    <Button onClick={handleConfirmRide}>Confirm Ride <ArrowRight className="ml-2" /></Button>
                 </div>
             </CardContent>
         </Card>
